@@ -287,6 +287,39 @@ function createSkyRig(parent, { radius = 160, sunSize = 9, moonSize = 5.5 } = {}
   stars.visible = false;
   group.add(stars);
 
+  // Soft sunlit coastal clouds drifting in the upper sky
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.72,
+    fog: false,
+  });
+  const clouds = new THREE.Group();
+  for (let i = 0; i < 14; i++) {
+    const cg = new THREE.Group();
+    const ang = (i / 14) * Math.PI * 2 + (i % 3) * 0.22;
+    const dist = radius * (0.72 + (i % 3) * 0.14);
+    const cy = radius * (0.28 + (i % 4) * 0.08);
+    cg.position.set(Math.cos(ang) * dist, cy, Math.sin(ang) * dist);
+    cg.lookAt(0, cy, 0);
+    const sc = (radius / 160) * (1.0 + (i % 3) * 0.35);
+    [
+      [0, 0, 0, 9.5, 4.2, 5.2],
+      [-7.5, -0.8, 0.5, 6.8, 3.2, 4.4],
+      [7.8, -0.6, -0.4, 7.2, 3.4, 4.6],
+      [2.2, 2.2, 0.2, 5.8, 3.0, 4.0],
+    ].forEach(([px, py, pz, rx, ry, rz]) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), cloudMat);
+      puff.scale.set(rx * sc, ry * sc, rz * sc);
+      puff.position.set(px * sc, py * sc, pz * sc);
+      cg.add(puff);
+    });
+    clouds.add(cg);
+  }
+  group.add(clouds);
+
   return {
     group,
     sunGroup,
@@ -294,11 +327,82 @@ function createSkyRig(parent, { radius = 160, sunSize = 9, moonSize = 5.5 } = {}
     sunHalo,
     moonGroup,
     stars,
+    clouds,
+    cloudMat,
     skies,
     dispose() {
       Object.values(skies).forEach((tx) => tx.dispose());
     },
   };
+}
+
+function getWoodCanvas() {
+  if (_canvasCache.wood) return _canvasCache.wood;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c49664';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 60; i++) {
+    const y = (i / 60) * 256;
+    g.strokeStyle = i % 2 ? 'rgba(82,48,20,0.16)' : 'rgba(255,232,195,0.12)';
+    g.lineWidth = 1.5 + (i % 3);
+    g.beginPath();
+    g.moveTo(0, y);
+    g.bezierCurveTo(85, y + Math.sin(i) * 5, 170, y - Math.cos(i) * 5, 256, y);
+    g.stroke();
+  }
+  _canvasCache.wood = c;
+  return c;
+}
+
+function getFabricCanvas() {
+  if (_canvasCache.fabric) return _canvasCache.fabric;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 4) {
+    g.fillStyle = y % 8 === 0 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)';
+    g.fillRect(0, y, 128, 2);
+  }
+  for (let x = 0; x < 128; x += 4) {
+    g.fillStyle = x % 8 === 0 ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.05)';
+    g.fillRect(x, 0, 2, 128);
+  }
+  _canvasCache.fabric = c;
+  return c;
+}
+
+function getTravertineCanvas() {
+  if (_canvasCache.travertine) return _canvasCache.travertine;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e5dccb';
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 64) {
+    g.fillStyle = y % 128 === 0 ? 'rgba(255,250,240,0.08)' : 'rgba(130,115,92,0.07)';
+    g.fillRect(0, y, 256, 64);
+    g.strokeStyle = 'rgba(110,98,80,0.22)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(256, y);
+    g.stroke();
+    const ox = y % 128 === 0 ? 128 : 64;
+    g.beginPath();
+    g.moveTo(ox, y);
+    g.lineTo(ox, y + 64);
+    g.stroke();
+  }
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(115,100,80,0.06)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 6, 1.5);
+  }
+  _canvasCache.travertine = c;
+  return c;
 }
 
 function getSignCanvas(title, subtitle = '', bg = '#0d2034', accent = '#d8b264') {
@@ -354,6 +458,9 @@ function makeTex(canvas, rx = 1, ry = 1) {
 
 function createMats() {
   const plaster = makeTex(getPlasterCanvas(), 3, 3);
+  const woodTx = makeTex(getWoodCanvas(), 2, 2);
+  const fabricTx = makeTex(getFabricCanvas(), 6, 6);
+  const travTx = makeTex(getTravertineCanvas(), 4, 4);
   const waterTx = makeTex(getWaterCanvas(), 8, 8);
   const seaTx = makeTex(getWaterCanvas(), 26, 14);
   const sandTx = makeTex(getSandCanvas(), 24, 12);
@@ -361,14 +468,17 @@ function createMats() {
 
   return {
     plaster,
+    woodTx,
+    fabricTx,
+    travTx,
     waterTx,
     seaTx,
-    wall: mt(0xf1e9da, { map: plaster, roughness: 0.9 }),
-    wall2: mt(0xe6dcc8, { map: plaster, roughness: 0.9 }),
-    slab: mt(0xfaf6ee, { roughness: 0.78 }),
-    core: mt(0xe6dcc8, { map: plaster, roughness: 0.92 }),
-    wood: mt(0xb68452, { roughness: 0.58, metalness: 0.04 }),
-    woodD: mt(0x7c5836, { roughness: 0.62, metalness: 0.04 }),
+    wall: mt(0xf1e9da, { map: plaster, bumpMap: plaster, bumpScale: 0.015, roughness: 0.88 }),
+    wall2: mt(0xe6dcc8, { map: plaster, bumpMap: plaster, bumpScale: 0.015, roughness: 0.88 }),
+    slab: mt(0xfaf6ee, { roughness: 0.74 }),
+    core: mt(0xe6dcc8, { map: plaster, bumpMap: plaster, bumpScale: 0.018, roughness: 0.9 }),
+    wood: mt(0xb68452, { map: woodTx, bumpMap: woodTx, bumpScale: 0.018, roughness: 0.52, metalness: 0.04 }),
+    woodD: mt(0x7c5836, { map: woodTx, bumpMap: woodTx, bumpScale: 0.02, roughness: 0.56, metalness: 0.04 }),
     glass: new THREE.MeshPhysicalMaterial({
       color: 0x5c8aa6,
       roughness: 0.05,
@@ -382,40 +492,44 @@ function createMats() {
     }),
     warmRoom: mt(0xf5e2c4, { emissive: 0xffd7a3, emissiveIntensity: 0.28, roughness: 0.95 }),
     rail: mt(0x9bc0d0, { roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.38, envMapIntensity: 1.3 }),
-    frame: mt(0x222c38, { roughness: 0.42, metalness: 0.45 }),
-    stone: mt(0x9c9f9e, { map: plaster, roughness: 0.88 }),
-    stone2: mt(0xc2bbb0, { map: plaster, roughness: 0.85 }),
+    frame: mt(0x222c38, { roughness: 0.4, metalness: 0.48 }),
+    stone: mt(0xb3ada3, { map: travTx, bumpMap: travTx, bumpScale: 0.025, roughness: 0.84 }),
+    stone2: mt(0xd4cbbd, { map: travTx, bumpMap: travTx, bumpScale: 0.022, roughness: 0.82 }),
     darkrail: mt(0x28323e, { roughness: 0.45, metalness: 0.5 }),
-    sand: mt(0xffffff, { map: sandTx, roughness: 0.96 }),
-    sand2: mt(0xd4c39b, { map: sandTx, roughness: 0.82 }),
+    sand: mt(0xffffff, { map: sandTx, bumpMap: sandTx, bumpScale: 0.02, roughness: 0.95 }),
+    sand2: mt(0xd4c39b, { map: sandTx, roughness: 0.78 }),
     water: mt(0x7ad4e2, {
       map: waterTx,
-      roughness: 0.08,
-      metalness: 0.12,
+      bumpMap: waterTx,
+      bumpScale: 0.025,
+      roughness: 0.06,
+      metalness: 0.14,
       emissive: 0x165e6f,
       emissiveIntensity: 0.28,
-      envMapIntensity: 1.4,
+      envMapIntensity: 1.55,
     }),
     sea: mt(0x88d4de, {
       map: seaTx,
-      roughness: 0.12,
-      metalness: 0.1,
+      bumpMap: seaTx,
+      bumpScale: 0.035,
+      roughness: 0.09,
+      metalness: 0.12,
       emissive: 0x1b6d7c,
       emissiveIntensity: 0.22,
-      envMapIntensity: 1.3,
+      envMapIntensity: 1.45,
     }),
-    lawn: mt(0xffffff, { map: lawnTx, roughness: 0.92 }),
+    lawn: mt(0xffffff, { map: lawnTx, bumpMap: lawnTx, bumpScale: 0.025, roughness: 0.92 }),
     leaf: mt(0x237a27, { roughness: 0.76 }),
     leaf2: mt(0x3ba834, { roughness: 0.74 }),
     flower: mt(0xe5466d, { roughness: 0.72 }),
-    trunk: mt(0x6d5034, { roughness: 0.95 }),
-    pot: mt(0xb87e52, { roughness: 0.82 }),
-    dark: mt(0x2a3441, { roughness: 0.6 }),
-    white: mt(0xf7f4ed, { roughness: 0.68 }),
-    deck: mt(0xc7a378, { roughness: 0.68 }),
-    chrome: mt(0xdde3ea, { roughness: 0.16, metalness: 0.92, envMapIntensity: 1.4 }),
-    brass: mt(0xc9a662, { roughness: 0.26, metalness: 0.85, envMapIntensity: 1.3 }),
-    pave: mt(0xe2d8c5, { map: plaster, roughness: 0.84 }),
+    trunk: mt(0x6d5034, { map: woodTx, bumpMap: woodTx, bumpScale: 0.03, roughness: 0.92 }),
+    pot: mt(0xb87e52, { roughness: 0.8 }),
+    dark: mt(0x2a3441, { roughness: 0.55 }),
+    white: mt(0xf7f4ed, { roughness: 0.65 }),
+    deck: mt(0xc7a378, { map: woodTx, bumpMap: woodTx, bumpScale: 0.02, roughness: 0.62 }),
+    chrome: mt(0xdde3ea, { roughness: 0.14, metalness: 0.94, envMapIntensity: 1.5 }),
+    brass: mt(0xc9a662, { roughness: 0.24, metalness: 0.86, envMapIntensity: 1.4 }),
+    pave: mt(0xe8dfd0, { map: travTx, bumpMap: travTx, bumpScale: 0.02, roughness: 0.82 }),
     asphalt: mt(0x2d333c, { roughness: 0.92 }),
     court: mt(0x1f6e8c, { roughness: 0.82 }),
     lampGlow: mt(0xfff2d2, { emissive: 0xffc978, emissiveIntensity: 0.35, roughness: 0.4 }),
@@ -935,7 +1049,52 @@ function buildServicesZone(root, M, nightLights) {
   root.add(sports);
 }
 
-function environment(root, M, kind, nightLights) {
+function buildYacht(parent, M, x, z, rotY = 0, scale = 1) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.15, z);
+  g.rotation.y = rotY;
+  g.scale.setScalar(scale);
+  // Sleek white hull & pointed bow
+  bx(g, 11.5, 1.4, 3.4, M.white, 0, 0.55, 0);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.75, 4.2, 4), M.white);
+  bow.rotation.z = -Math.PI / 2;
+  bow.rotation.x = Math.PI / 4;
+  bow.scale.set(0.55, 1, 1.0);
+  bow.position.set(7.4, 0.65, 0);
+  g.add(bow);
+  // Timber aft deck & tinted salon cabin
+  bx(g, 3.6, 0.08, 2.9, M.deck, -3.6, 1.28, 0, false);
+  bx(g, 6.2, 1.35, 2.6, M.white, 0.8, 1.85, 0);
+  bx(g, 5.4, 0.72, 2.66, M.glass, 1.0, 1.9, 0, false);
+  bx(g, 4.8, 0.6, 2.4, M.warmRoom, 1.0, 1.85, 0, false);
+  // Flybridge & mast
+  bx(g, 3.2, 0.75, 2.1, M.white, -0.2, 2.85, 0);
+  cyl(g, 0.06, 0.09, 3.2, 6, M.chrome, -0.4, 4.5, 0, false);
+  bx(g, 0.25, 0.25, 0.25, M.lampGlow, -0.4, 6.1, 0, false);
+  parent.add(g);
+  return g;
+}
+
+function buildBeachPier(root, M) {
+  // Wooden beach pier extending from golden shore into the turquoise sea
+  const pier = new THREE.Group();
+  bx(pier, 4.4, 0.22, 30, M.deck, 0, 0.55, 92);
+  bx(pier, 9.5, 0.24, 6.8, M.deck, 0, 0.58, 108);
+  for (let z = 78; z <= 108; z += 4.5) {
+    cyl(pier, 0.14, 0.16, 1.5, 6, M.woodD, -2.0, 0.2, z, false);
+    cyl(pier, 0.14, 0.16, 1.5, 6, M.woodD, 2.0, 0.2, z, false);
+    if (z % 9 === 0) {
+      gardenLamp(pier, M, -2.0, z);
+      gardenLamp(pier, M, 2.0, z);
+    }
+  }
+  pergola(pier, M, 0, 0.7, 108.5, 7.2, 4.4);
+  sunLounger(pier, M, -2.4, 108.5, 0);
+  sunLounger(pier, M, 2.4, 108.5, 0);
+  root.add(pier);
+}
+
+function environment(root, M, kind, nightLights, bobbing) {
   // Lush compound green base + golden beachfront sand + turquoise sea
   const lawnBase = new THREE.Mesh(new THREE.PlaneGeometry(380, 148), M.lawn);
   lawnBase.rotation.x = -Math.PI / 2;
@@ -945,6 +1104,12 @@ function environment(root, M, kind, nightLights) {
 
   buildRoadAndGate(root, M, kind, nightLights);
   buildServicesZone(root, M, nightLights);
+  buildBeachPier(root, M);
+
+  // Luxury white yachts anchored offshore in the Mediterranean sea
+  const y1 = buildYacht(root, M, -46, 118, 0.35, 1.05);
+  const y2 = buildYacht(root, M, 54, 126, -0.45, 0.95);
+  if (bobbing) bobbing.push(y1, y2);
 
   // Golden beach strip directly in front of the villas
   const beach = new THREE.Mesh(new THREE.PlaneGeometry(420, 28), M.sand);
@@ -1403,7 +1568,7 @@ const CAMS = {
 
 export class BuildingViewer extends Viewer {
   constructor(el, { project, units, onSelect, tip, formatTip, focusId }) {
-    super(el, { fov: 36, exposure: 1.0, envIntensity: 0.65 });
+    super(el, { fov: 36, exposure: 1.06, envIntensity: 0.7 });
     this.project = project;
     this.units = units;
     this.onSelect = onSelect;
@@ -1434,21 +1599,29 @@ export class BuildingViewer extends Viewer {
     sc2.near = 10;
     sc2.far = 320;
     sun.shadow.bias = -0.0004;
+    sun.shadow.radius = 3.5;
     sc.add(sun);
 
     const mats = (this.mats = createMats());
     this.nightLights = [];
+    this.bobbing = [];
     const m = (this.model = project === 'shores' ? buildShores(units, mats) : buildBella(units, mats));
     sc.add(m.root);
-    environment(m.root, mats, project, this.nightLights);
+    environment(m.root, mats, project, this.nightLights, this.bobbing);
     this.vols = m.vols;
     this.setTimeOfDay('day');
 
-    // Gentle animated water shimmer
+    // Gentle animated water shimmer, drifting clouds & bobbing yachts
     this.hooks.push(() => {
+      const tNow = performance.now() * 0.0012;
       mats.waterTx.offset.x = (mats.waterTx.offset.x + 0.00045) % 1;
       mats.waterTx.offset.y = (mats.waterTx.offset.y + 0.00025) % 1;
       mats.seaTx.offset.x = (mats.seaTx.offset.x + 0.0003) % 1;
+      if (this.skyRig?.clouds) this.skyRig.clouds.rotation.y += 0.00018;
+      this.bobbing.forEach((y, idx) => {
+        y.position.y = 0.15 + Math.sin(tNow + idx * 1.8) * 0.12;
+        y.rotation.z = Math.sin(tNow * 0.8 + idx) * 0.022;
+      });
     });
 
     const c = this.controls;
@@ -1622,6 +1795,10 @@ export class BuildingViewer extends Viewer {
       rig.moonGroup.visible = true;
       rig.moonGroup.position.set(-155, 105, -145);
       rig.stars.visible = true;
+      if (rig.cloudMat) {
+        rig.cloudMat.color.setHex(0x213554);
+        rig.cloudMat.opacity = 0.28;
+      }
       mats.warmRoom.emissiveIntensity = 1.85;
       mats.ledGlow.color.setHex(0xfff5d4);
       mats.ledGlow.emissive.setHex(0xffc95e);
@@ -1652,6 +1829,10 @@ export class BuildingViewer extends Viewer {
       rig.sunGroup.position.set(-190, 42, -135);
       rig.moonGroup.visible = false;
       rig.stars.visible = false;
+      if (rig.cloudMat) {
+        rig.cloudMat.color.setHex(0xffc391);
+        rig.cloudMat.opacity = 0.65;
+      }
       mats.warmRoom.emissiveIntensity = 0.9;
       mats.ledGlow.color.setHex(0xffe9ba);
       mats.ledGlow.emissive.setHex(0xffbe55);
@@ -1682,6 +1863,10 @@ export class BuildingViewer extends Viewer {
       rig.sunGroup.position.set(-145, 130, -145);
       rig.moonGroup.visible = false;
       rig.stars.visible = false;
+      if (rig.cloudMat) {
+        rig.cloudMat.color.setHex(0xffffff);
+        rig.cloudMat.opacity = 0.74;
+      }
       mats.warmRoom.emissiveIntensity = 0.28;
       mats.ledGlow.color.setHex(0xe8d5a8);
       mats.ledGlow.emissive.setHex(0xffc45c);
@@ -1845,7 +2030,7 @@ function floorTex(hex, wood, w, h) {
 
 export class InteriorViewer extends Viewer {
   constructor(el, { layout = LAYOUT, sel, onRoom, getRoomLabel, showMarkers = true } = {}) {
-    super(el, { fov: 62, shadows: true, exposure: 1.0, envIntensity: 0.55, maxDpr: 1.5 });
+    super(el, { fov: 62, shadows: true, exposure: 1.06, envIntensity: 0.62, maxDpr: 1.5 });
     this.L = layout;
     this.M = createMats();
     this.onRoom = onRoom;
@@ -1880,6 +2065,7 @@ export class InteriorViewer extends Viewer {
     sc.near = 2;
     sc.far = 45;
     sun.shadow.bias = -0.0005;
+    sun.shadow.radius = 3.5;
     this.scene.add(sun);
     this.scene.add(sun.target);
 
@@ -1929,6 +2115,14 @@ export class InteriorViewer extends Viewer {
     sea.position.set(-70, -4.45, -45);
     g.add(sea);
 
+    // Resort pool & offshore yacht visible from apartment windows & terraces
+    const extPool = new THREE.Mesh(new THREE.BoxGeometry(16, 0.2, 8), M.water);
+    extPool.position.set(-14, -4.35, 6);
+    g.add(extPool);
+    bx(g, 19, 0.16, 11, M.deck, -14, -4.42, 6, false);
+    const yWin = buildYacht(g, M, -42, -26, 0.6, 0.85);
+    yWin.position.y = -4.35;
+
     // Subtle resort palm tops peeking near the windows/terraces
     [
       [-7.5, 4.5, 0.85],
@@ -1943,6 +2137,8 @@ export class InteriorViewer extends Viewer {
 
     this.hooks.push(() => {
       M.seaTx.offset.x = (M.seaTx.offset.x + 0.00025) % 1;
+      M.waterTx.offset.x = (M.waterTx.offset.x + 0.00035) % 1;
+      if (this.skyRig?.clouds) this.skyRig.clouds.rotation.y += 0.00014;
     });
   }
 
@@ -1955,17 +2151,24 @@ export class InteriorViewer extends Viewer {
 
     bx(root, W + 0.55, 0.34, D + 0.55, mt(0x243144, { roughness: 0.85 }), W / 2, -0.18, D / 2);
 
-    const skMat = mt(0xf7f4ec, { roughness: 0.7 });
-    const curtainMat = mt(0xf5f1e8, { roughness: 0.95, transparent: true, opacity: 0.82 });
-    const woodDoor = mt(0x8e6945, { roughness: 0.52 });
+    const skMat = mt(0xf7f4ec, { roughness: 0.65 });
+    const curtainMat = mt(0xf7f3ea, {
+      map: M.fabricTx,
+      bumpMap: M.fabricTx,
+      bumpScale: 0.015,
+      roughness: 0.92,
+      transparent: true,
+      opacity: 0.84,
+    });
+    const woodDoor = mt(0x8e6945, { map: M.woodTx, bumpMap: M.woodTx, bumpScale: 0.015, roughness: 0.48 });
     this.doorMaterial = woodDoor;
-    const coveGlow = mt(0xfff1d6, { emissive: 0xffdfab, emissiveIntensity: 0.85 });
+    const coveGlow = mt(0xfff1d6, { emissive: 0xffdfab, emissiveIntensity: 0.95 });
 
     L.rooms.forEach((r) => {
       const rm = (this.rm[r.id] = {
         room: r,
-        wallMat: mt(0xf1ecdf, { map: M.plaster, roughness: 0.9 }),
-        floorMat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.03, envMapIntensity: 0.85 }),
+        wallMat: mt(0xf1ecdf, { map: M.plaster, bumpMap: M.plaster, bumpScale: 0.012, roughness: 0.88 }),
+        floorMat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.04, envMapIntensity: 1.05 }),
         grp: new THREE.Group(),
       });
       root.add(rm.grp);
@@ -2065,15 +2268,28 @@ export class InteriorViewer extends Viewer {
   }
 
   curtain(g, o, c, a, b, sg, mat) {
-    const H = this.L.H - 0.1;
-    const off = c + sg * 0.18;
-    const cw = 0.28;
+    const H = this.L.H - 0.14;
+    const off = c + sg * 0.19;
+    const rodMat = this.M.frame;
+    const mid = (a + b) / 2;
+    const span = b - a + 0.3;
+    // Sleek dark curtain rod + pleated fabric folds on both sides
     if (o === 'h') {
-      bx(g, cw, H, 0.08, mat, a + cw / 2, H / 2, off, false);
-      bx(g, cw, H, 0.08, mat, b - cw / 2, H / 2, off, false);
+      bx(g, span, 0.025, 0.025, rodMat, mid, H + 0.04, off, false);
+      [-1, 1].forEach((side) => {
+        const base = side < 0 ? a + 0.05 : b - 0.27;
+        for (let f = 0; f < 3; f++) {
+          cyl(g, 0.045, 0.055, H, 7, mat, base + f * 0.09, H / 2, off, false);
+        }
+      });
     } else {
-      bx(g, 0.08, H, cw, mat, off, H / 2, a + cw / 2, false);
-      bx(g, 0.08, H, cw, mat, off, H / 2, b - cw / 2, false);
+      bx(g, 0.025, 0.025, span, rodMat, off, H + 0.04, mid, false);
+      [-1, 1].forEach((side) => {
+        const base = side < 0 ? a + 0.05 : b - 0.27;
+        for (let f = 0; f < 3; f++) {
+          cyl(g, 0.045, 0.055, H, 7, mat, off, H / 2, base + f * 0.09, false);
+        }
+      });
     }
   }
 
@@ -2173,12 +2389,17 @@ export class InteriorViewer extends Viewer {
       entry: [[0.8, 12.7, 1.5]],
       closet: [[8.7, 12.1, 1.5]],
     };
+    const spotBezel = mt(0x28303b, { roughness: 0.4, metalness: 0.6 });
+    const spotDisc = mt(0xfff7e6, { emissive: 0xffe2b0, emissiveIntensity: 1.5 });
     Object.values(spots).forEach((arr) =>
       arr.forEach(([x, z, intensity]) => {
         const p = new THREE.PointLight(0xffe6c4, intensity, 10, 1.5);
         p.position.set(x, 2.55, z);
         this.root.add(p);
         this.roomLights.push({ light: p, base: intensity });
+        // Recessed ceiling spotlight fixture
+        cyl(this.ceils, 0.09, 0.09, 0.02, 12, spotBezel, x, this.L.H - 0.015, z, false);
+        cyl(this.ceils, 0.062, 0.062, 0.022, 12, spotDisc, x, this.L.H - 0.02, z, false);
       })
     );
   }
@@ -2188,19 +2409,19 @@ export class InteriorViewer extends Viewer {
     const g = (this.furn = new THREE.Group());
     this.root.add(g);
     const F = (m, x, z, w, d, y0, h, par) => bx(par || g, w, h, d, m, x, y0 + h / 2, z);
-    const fab = mt(0xd8cfc0, { roughness: 0.95 });
-    const fab2 = mt(0x7c8e9c, { roughness: 0.92 });
-    const fabAccent = mt(0xb77d56, { roughness: 0.9 });
+    const fab = mt(0xd8cfc0, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.014, roughness: 0.92 });
+    const fab2 = mt(0x7c8e9c, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.014, roughness: 0.9 });
+    const fabAccent = mt(0xb77d56, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.014, roughness: 0.88 });
     const wood = M.wood;
     const woodD = M.woodD;
-    const woodL = mt(0xcfa97b, { roughness: 0.62 });
+    const woodL = mt(0xcfa97b, { map: M.woodTx, bumpMap: M.woodTx, bumpScale: 0.015, roughness: 0.56 });
     const white = M.white;
-    const blk = mt(0x23272d, { roughness: 0.45, metalness: 0.2 });
+    const blk = mt(0x23272d, { roughness: 0.42, metalness: 0.25 });
     const gold = M.brass;
     const chrome = M.chrome;
-    const navy = mt(0x24456a, { roughness: 0.9 });
-    const rug = mt(0xddd4c2, { roughness: 1 });
-    const rug2 = mt(0xc2cdd0, { roughness: 1 });
+    const navy = mt(0x24456a, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.012, roughness: 0.88 });
+    const rug = mt(0xddd4c2, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.022, roughness: 0.98 });
+    const rug2 = mt(0xc2cdd0, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.022, roughness: 0.98 });
     const pot = M.pot;
     const leaf = M.leaf;
     const mir = mt(0xe5eff3, { roughness: 0.04, metalness: 0.92, envMapIntensity: 1.6 });
@@ -2352,6 +2573,11 @@ export class InteriorViewer extends Viewer {
       F(woodD, 0.12, 9.5 + s * 0.22, 0.04, 0.06, 0.65, 1.85);
     }
     F(blk, 0.18, 9.5, 0.04, 1.35, 0.98, 0.76);
+    // Subtle illuminated coastal screen on TV + sculptural brass floor lamp
+    F(mt(0x3a6e85, { emissive: 0x26546b, emissiveIntensity: 0.45, roughness: 0.2 }), 0.205, 9.5, 0.01, 1.26, 1.02, 0.68);
+    cyl(g, 0.16, 0.18, 0.04, 14, gold, 3.85, 0.02, 7.2, false);
+    cyl(g, 0.018, 0.022, 1.65, 8, gold, 3.85, 0.84, 7.2, false);
+    cyl(g, 0.16, 0.2, 0.28, 14, lampShade, 3.85, 1.72, 7.2, false);
     plant(0.35, 8.1, 0.95);
     wallArt(4.18, 1.55, 8.8, 0.9, 1.15, -Math.PI / 2, art0);
 
@@ -2378,6 +2604,14 @@ export class InteriorViewer extends Viewer {
 
     // MASTER BEDROOM
     bed(7.6, 0.12, 1.92, 2.2);
+    // Upholstered ottoman bench at foot of master bed
+    F(fab2, 7.6, 2.62, 1.45, 0.42, 0.22, 0.24);
+    [
+      [6.98, 2.48],
+      [8.22, 2.48],
+      [6.98, 2.76],
+      [8.22, 2.76],
+    ].forEach(([bx0, bz0]) => cyl(g, 0.02, 0.018, 0.22, 6, gold, bx0, 0.11, bz0, false));
     F(wood, 5.95, 3.1, 0.62, 2.6, 0, 2.35);
     for (let d = 0; d < 4; d++) {
       F(gold, 6.27, 2.15 + d * 0.62, 0.02, 0.04, 1.0, 0.45);
@@ -2425,10 +2659,19 @@ export class InteriorViewer extends Viewer {
     F(coveGlow, 1.82, 14.35, 0.04, 3.2, 1.52, 0.025);
     F(cab, 2.9, 15.7, 1.2, 0.6, 0, 0.88);
     F(top, 2.9, 15.7, 1.26, 0.66, 0.88, 0.04);
-    // Waterfall island + bar stools + pendant lights
+    // Waterfall island + bar stools + 3 brass pendant lights & espresso machine
     contactShadow(3.15, 13.55, 1.45, 0.9);
     F(cab, 3.15, 13.55, 1.32, 0.74, 0, 0.9);
     F(top, 3.15, 13.55, 1.4, 0.82, 0.9, 0.045);
+    F(blk, 1.95, 15.55, 0.28, 0.26, 0.92, 0.32);
+    cyl(g, 0.14, 0.09, 0.1, 12, white, 3.15, 0.99, 13.55, false);
+    [-0.4, 0, 0.4].forEach((ox) => {
+      cyl(this.ceils, 0.01, 0.01, 0.72, 6, blk, 3.15 + ox, 2.49, 13.55, false);
+      cyl(this.ceils, 0.07, 0.1, 0.14, 12, gold, 3.15 + ox, 2.1, 13.55, false);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), lampShade);
+      b.position.set(3.15 + ox, 2.04, 13.55);
+      this.ceils.add(b);
+    });
     [2.75, 3.55].forEach((bx0) => {
       cyl(g, 0.02, 0.025, 0.64, 8, blk, bx0, 0.32, 12.98);
       cyl(g, 0.19, 0.19, 0.06, 14, fabAccent, bx0, 0.66, 12.98);
@@ -2551,7 +2794,12 @@ export class InteriorViewer extends Viewer {
     const rm = this.rm[id];
     const r = rm.room;
     if (rm.floorMat.map) rm.floorMat.map.dispose();
-    rm.floorMat.map = floorTex(hex, wood, r.w, r.h);
+    const tx = floorTex(hex, wood, r.w, r.h);
+    rm.floorMat.map = tx;
+    rm.floorMat.bumpMap = tx;
+    rm.floorMat.bumpScale = wood ? 0.018 : 0.008;
+    rm.floorMat.roughness = wood ? 0.48 : 0.22;
+    rm.floorMat.envMapIntensity = wood ? 0.75 : 1.15;
     rm.floorMat.color.set(0xffffff);
     rm.floorMat.needsUpdate = true;
   }
@@ -2830,6 +3078,10 @@ export class InteriorViewer extends Viewer {
       rig.moonGroup.visible = true;
       rig.moonGroup.position.set(-90, 26, -32);
       rig.stars.visible = true;
+      if (rig.cloudMat) {
+        rig.cloudMat.color.setHex(0x213554);
+        rig.cloudMat.opacity = 0.25;
+      }
       this.M.sea.color.setHex(0x132b42);
       this.M.sea.emissive.setHex(0x081726);
       this.M.sand.color.setHex(0x555b69);
@@ -2850,6 +3102,10 @@ export class InteriorViewer extends Viewer {
       rig.sunGroup.position.set(-105, 13, -24);
       rig.moonGroup.visible = false;
       rig.stars.visible = false;
+      if (rig.cloudMat) {
+        rig.cloudMat.color.setHex(0xffc391);
+        rig.cloudMat.opacity = 0.65;
+      }
       this.M.sea.color.setHex(0x4f8396);
       this.M.sea.emissive.setHex(0x2a4052);
       this.M.sand.color.setHex(0xdcb898);
@@ -2870,6 +3126,10 @@ export class InteriorViewer extends Viewer {
       rig.sunGroup.position.set(-92, 34, -36);
       rig.moonGroup.visible = false;
       rig.stars.visible = false;
+      if (rig.cloudMat) {
+        rig.cloudMat.color.setHex(0xffffff);
+        rig.cloudMat.opacity = 0.72;
+      }
       this.M.sea.color.setHex(0x88d4de);
       this.M.sea.emissive.setHex(0x1b6d7c);
       this.M.sand.color.setHex(0xffffff);
