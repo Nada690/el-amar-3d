@@ -217,24 +217,28 @@ h1, h2, h3, h4 {
 .nav {
   position: sticky;
   top: 0;
-  z-index: 50;
-  background: rgba(247, 243, 234, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(20, 40, 61, 0.07);
+  z-index: 100;
+  background: rgba(251, 249, 244, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(20, 40, 61, 0.1);
+  box-shadow: 0 4px 20px rgba(20, 40, 61, 0.06);
 }
 
 .nav .wrap {
   display: flex;
   align-items: center;
-  gap: 1.4rem;
-  height: 68px;
+  justify-content: space-between;
+  gap: 1.2rem;
+  height: 72px;
 }
 
 .logo {
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .logo-mark {
@@ -246,6 +250,7 @@ h1, h2, h3, h4 {
   place-items: center;
   color: var(--gold);
   box-shadow: var(--shadow-s);
+  flex-shrink: 0;
 }
 
 .logo b {
@@ -265,22 +270,26 @@ h1, h2, h3, h4 {
 
 .links {
   display: flex;
-  gap: 0.2rem;
-  margin-inline-start: 1.2rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   flex: 1;
+  min-width: 0;
 }
 
 .links a {
-  padding: 0.5rem 0.85rem;
+  padding: 0.5rem 0.9rem;
   border-radius: 999px;
   font-size: 0.9rem;
   font-weight: 500;
-  color: #44546a;
-  transition: 0.2s;
+  color: #36495f;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
 }
 
 .links a:hover {
-  background: rgba(20, 40, 61, 0.06);
+  background: rgba(20, 40, 61, 0.07);
+  color: var(--navy);
 }
 
 .links a.on {
@@ -292,15 +301,24 @@ h1, h2, h3, h4 {
   display: flex;
   gap: 0.6rem;
   align-items: center;
+  margin-inline-start: auto;
+  flex-shrink: 0;
 }
 
 .lang {
-  padding: 0.45rem 0.8rem;
+  padding: 0.45rem 0.85rem;
   border-radius: 999px;
-  border: 1.5px solid rgba(20, 40, 61, 0.18);
+  border: 1.5px solid rgba(20, 40, 61, 0.2);
+  background: #fff;
   font-weight: 600;
   font-size: 0.85rem;
   color: var(--navy);
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.lang:hover {
+  border-color: var(--gold);
+  background: var(--cream);
 }
 
 .burger {
@@ -311,6 +329,7 @@ h1, h2, h3, h4 {
   background: var(--navy);
   color: #fff;
   place-items: center;
+  flex-shrink: 0;
 }
 
 @media (max-width: 940px) {
@@ -319,17 +338,27 @@ h1, h2, h3, h4 {
   }
   .links {
     position: fixed;
-    inset: 68px 0 auto 0;
-    background: var(--paper);
+    inset: 72px 0 auto 0;
+    background: #fbf9f4;
+    border-bottom: 1px solid rgba(20, 40, 61, 0.1);
     flex-direction: column;
-    padding: 1rem 20px 1.4rem;
+    align-items: stretch;
+    padding: 0.9rem 20px 1.2rem;
+    gap: 0.35rem;
     margin: 0;
     box-shadow: var(--shadow);
-    transform: translateY(-130%);
-    transition: 0.3s;
-    z-index: 49;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 99;
+  }
+  .links a {
+    padding: 0.7rem 1rem;
   }
   .links.open {
+    opacity: 1;
+    pointer-events: auto;
     transform: none;
   }
 }

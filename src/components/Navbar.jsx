@@ -67,7 +67,7 @@ export function Navbar() {
             aria-controls="links"
             onClick={() => setMenuOpen((o) => !o)}
           >
-            <Icon name="layers" />
+            <Icon name={menuOpen ? 'x' : 'menu'} />
           </button>
         </div>
       </div>
