@@ -76,15 +76,18 @@ export function PortalPage() {
             </span>
           </Link>
           <span className="sp" />
-          <button type="button" className="pbtn" onClick={switchUnit}>
-            {t('p_switch')} ({nextUnitCode})
-          </button>
-          <button type="button" className="pbtn" onClick={toggleLang}>
-            {t('nav_lang')}
-          </button>
-          <button type="button" className="pbtn gold" onClick={handleLogout}>
-            {t('btn_signout')}
-          </button>
+          <div className="ptop-actions">
+            <button type="button" className="pbtn pbtn-switch" onClick={switchUnit} title={`${t('p_switch')} (${nextUnitCode})`}>
+              <span className="pbtn-full">{t('p_switch')} · </span>
+              <span>{nextUnitCode}</span>
+            </button>
+            <button type="button" className="pbtn" onClick={toggleLang}>
+              {t('nav_lang')}
+            </button>
+            <button type="button" className="pbtn gold" onClick={handleLogout}>
+              {t('btn_signout')}
+            </button>
+          </div>
         </div>
       </header>
 

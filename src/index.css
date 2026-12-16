@@ -1583,6 +1583,13 @@ textarea.inp {
   flex: 1;
 }
 
+.ptop-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
 .pbtn {
   padding: 0.55rem 0.95rem;
   border-radius: 12px;
@@ -2623,6 +2630,10 @@ table.tb {
 }
 
 @media (max-width: 720px) {
+  .portal-shell .pbtn-full {
+    display: none;
+  }
+
   .portal-shell .unit-dashboard {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2635,11 +2646,19 @@ table.tb {
 @media (max-width: 620px) {
   .portal-shell .ptop .wrap {
     width: calc(100% - 20px);
-    height: auto;
-    min-height: 62px;
-    padding-block: 0.55rem;
+    height: 62px;
+    padding-block: 0;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+  }
+
+  .portal-shell .ptop-actions {
+    gap: 0.35rem;
+  }
+
+  .portal-shell .ptop .logo {
+    min-width: 0;
     gap: 0.45rem;
-    flex-wrap: wrap;
   }
 
   .portal-shell .ptop .logo-mark {
@@ -2648,7 +2667,7 @@ table.tb {
   }
 
   .portal-shell .ptop .logo b {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
   }
 
   .portal-shell .ptop .logo small {
@@ -2656,8 +2675,8 @@ table.tb {
   }
 
   .portal-shell .pbtn {
-    padding: 0.44rem 0.65rem;
-    font-size: 0.74rem;
+    padding: 0.42rem 0.62rem;
+    font-size: 0.75rem;
     border-radius: 10px;
   }
 
