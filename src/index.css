@@ -2584,21 +2584,62 @@ table.tb {
   background: #f8fbfb;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .portal-shell .pbody {
-    width: min(100% - 28px, 760px);
+    width: min(100% - 24px, 840px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+    padding-block: 1rem 2.5rem;
   }
 
   .portal-shell .side {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    gap: 0.45rem;
+    padding: 0.55rem;
+    border-radius: 18px;
     box-shadow: 0 8px 20px rgba(22, 54, 73, 0.06);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .portal-shell .side::-webkit-scrollbar {
+    display: none;
+  }
+
+  .portal-shell .side button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 0.5rem 0.78rem;
+  }
+
+  .portal-shell .two,
+  .portal-shell .two.eq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .portal-shell .unit-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .portal-shell .optgrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 620px) {
   .portal-shell .ptop .wrap {
     width: calc(100% - 20px);
-    gap: 0.4rem;
+    height: auto;
+    min-height: 62px;
+    padding-block: 0.55rem;
+    gap: 0.45rem;
+    flex-wrap: wrap;
   }
 
   .portal-shell .ptop .logo-mark {
@@ -2607,25 +2648,43 @@ table.tb {
   }
 
   .portal-shell .ptop .logo b {
-    font-size: 0.92rem;
+    font-size: 0.95rem;
   }
 
   .portal-shell .ptop .logo small {
-    font-size: 0.62rem;
+    display: none;
   }
 
   .portal-shell .pbtn {
-    padding: 0.42rem 0.55rem;
-    font-size: 0.68rem;
+    padding: 0.44rem 0.65rem;
+    font-size: 0.74rem;
+    border-radius: 10px;
+  }
+
+  .portal-shell .psub .wrap {
+    width: calc(100% - 20px);
+    gap: 0.6rem;
+    padding-block: 0.75rem;
+  }
+
+  .portal-shell .pbody {
+    width: calc(100% - 20px);
+  }
+
+  .portal-shell .pmain .card {
+    padding: 1.05rem;
+    border-radius: 18px;
   }
 
   .portal-shell .side button {
-    padding: 0.45rem 0.6rem;
+    padding: 0.45rem 0.68rem;
+    font-size: 0.84rem;
   }
 
   .portal-shell .side .ico {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
+    padding: 6px;
   }
 
   .portal-shell .pmain .card {
