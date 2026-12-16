@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useApp, useProperty } from '../../contexts/hooks';
 import { DOORS, FIN_GROUPS, finTotal, roomGroup } from '../../data/property';
 import { Interior3DCanvas } from '../../components/Interior3DCanvas';
+import { Icon } from '../../components/Icons';
 
 export function FinishingSection({ unit }) {
   const { t, L, egp, roomName, showToast } = useApp();
@@ -10,6 +11,7 @@ export function FinishingSection({ unit }) {
 
   const [tab, setTab] = useState('general');
   const [room, setRoom] = useState('living');
+  const [timeOfDay, setTimeOfDay] = useState('day');
 
   const sel = getFinishes(unit.code);
   const allRooms = useMemo(
@@ -165,9 +167,32 @@ export function FinishingSection({ unit }) {
             ref={viewerRef}
             sel={sel}
             initialRoom={room}
+            timeOfDay={timeOfDay}
             showMarkers={false}
             style={{ height: 300, minHeight: 260, borderRadius: 16 }}
-          />
+          >
+            <div className="hud tr glass" style={{ padding: 4, gap: 3 }}>
+              {[
+                ['day', 'tod_day', 'sun'],
+                ['sunset', 'tod_sunset', 'sun'],
+                ['night', 'tod_night', 'moon'],
+              ].map(([k, lbl, ic]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className="hbtn"
+                  style={
+                    timeOfDay === k
+                      ? { background: 'var(--navy)', color: '#fff' }
+                      : undefined
+                  }
+                  onClick={() => setTimeOfDay(k)}
+                >
+                  <Icon name={ic} size={14} /> {t(lbl)}
+                </button>
+              ))}
+            </div>
+          </Interior3DCanvas>
 
           <div className="total-box" style={{ marginTop: '1rem' }}>
             <small>{t('fin_tot')}</small>
