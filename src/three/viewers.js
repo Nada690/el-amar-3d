@@ -1,14 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   BFLOOR,
   BWALL,
@@ -21,51 +13,6 @@ import {
   VANITY,
   defaultSel,
 } from '../data/property';
-
-RectAreaLightUniformsLib.init();
-
-const ColorGradeShader = {
-  uniforms: {
-    tDiffuse: { value: null },
-    uWarmth: { value: 0.04 },
-    uSaturation: { value: 1.08 },
-    uContrast: { value: 1.05 },
-    uVignette: { value: 0.14 },
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform float uWarmth;
-    uniform float uSaturation;
-    uniform float uContrast;
-    uniform float uVignette;
-    varying vec2 vUv;
-    void main() {
-      vec4 tex = texture2D(tDiffuse, vUv);
-      vec3 c = tex.rgb;
-      // Subtle contrast around mid-grey
-      c = (c - 0.5) * uContrast + 0.5;
-      // Warmth / cool color grade shift
-      c.r += uWarmth * 0.08;
-      c.g += uWarmth * 0.025;
-      c.b -= uWarmth * 0.07;
-      // Saturation lift
-      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(luma), c, uSaturation);
-      // Gentle cinematic vignette
-      vec2 d = vUv - 0.5;
-      float vig = 1.0 - dot(d, d) * uVignette;
-      c *= clamp(vig, 0.78, 1.0);
-      gl_FragColor = vec4(clamp(c, 0.0, 1.0), tex.a);
-    }
-  `,
-};
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -83,18 +30,6 @@ const mt = (c, o = {}) =>
 
 function bx(parent, w, h, d, m, x, y, z, shadow = true) {
   const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-  g.position.set(x, y, z);
-  if (shadow) {
-    g.castShadow = true;
-    g.receiveShadow = true;
-  }
-  if (parent) parent.add(g);
-  return g;
-}
-
-function rbox(parent, w, h, d, m, x, y, z, radius = 0.04, shadow = true) {
-  const rad = Math.min(radius, Math.min(w, h, d) * 0.38);
-  const g = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, rad), m);
   g.position.set(x, y, z);
   if (shadow) {
     g.castShadow = true;
@@ -470,23 +405,6 @@ function getTravertineCanvas() {
   return c;
 }
 
-function getRoughnessCanvas(base = 170, spread = 45) {
-  const key = `rough_${base}_${spread}`;
-  if (_canvasCache[key]) return _canvasCache[key];
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = `rgb(${base},${base},${base})`;
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1800; i++) {
-    const v = clamp(Math.round(base + (Math.random() - 0.5) * spread * 2), 30, 250);
-    g.fillStyle = `rgba(${v},${v},${v},0.32)`;
-    g.fillRect(Math.random() * 256, Math.random() * 256, 4 + Math.random() * 14, 4 + Math.random() * 14);
-  }
-  _canvasCache[key] = c;
-  return c;
-}
-
 function getSignCanvas(title, subtitle = '', bg = '#0d2034', accent = '#d8b264') {
   const key = `sign_${title}_${subtitle}_${bg}`;
   if (_canvasCache[key]) return _canvasCache[key];
@@ -543,9 +461,6 @@ function createMats() {
   const woodTx = makeTex(getWoodCanvas(), 2, 2);
   const fabricTx = makeTex(getFabricCanvas(), 6, 6);
   const travTx = makeTex(getTravertineCanvas(), 4, 4);
-  const roughSoft = makeTex(getRoughnessCanvas(185, 38), 3, 3);
-  const roughWood = makeTex(getRoughnessCanvas(135, 42), 2, 2);
-  const roughStone = makeTex(getRoughnessCanvas(165, 48), 4, 4);
   const waterTx = makeTex(getWaterCanvas(), 8, 8);
   const seaTx = makeTex(getWaterCanvas(), 26, 14);
   const sandTx = makeTex(getSandCanvas(), 24, 12);
@@ -556,17 +471,14 @@ function createMats() {
     woodTx,
     fabricTx,
     travTx,
-    roughSoft,
-    roughWood,
-    roughStone,
     waterTx,
     seaTx,
-    wall: mt(0xf1e9da, { map: plaster, bumpMap: plaster, bumpScale: 0.015, roughnessMap: roughSoft, roughness: 0.92 }),
-    wall2: mt(0xe6dcc8, { map: plaster, bumpMap: plaster, bumpScale: 0.015, roughnessMap: roughSoft, roughness: 0.92 }),
-    slab: mt(0xfaf6ee, { roughnessMap: roughSoft, roughness: 0.78 }),
-    core: mt(0xe6dcc8, { map: plaster, bumpMap: plaster, bumpScale: 0.018, roughnessMap: roughSoft, roughness: 0.92 }),
-    wood: mt(0xb68452, { map: woodTx, bumpMap: woodTx, bumpScale: 0.018, roughnessMap: roughWood, roughness: 0.62, metalness: 0.04 }),
-    woodD: mt(0x7c5836, { map: woodTx, bumpMap: woodTx, bumpScale: 0.02, roughnessMap: roughWood, roughness: 0.66, metalness: 0.04 }),
+    wall: mt(0xf1e9da, { map: plaster, bumpMap: plaster, bumpScale: 0.015, roughness: 0.88 }),
+    wall2: mt(0xe6dcc8, { map: plaster, bumpMap: plaster, bumpScale: 0.015, roughness: 0.88 }),
+    slab: mt(0xfaf6ee, { roughness: 0.74 }),
+    core: mt(0xe6dcc8, { map: plaster, bumpMap: plaster, bumpScale: 0.018, roughness: 0.9 }),
+    wood: mt(0xb68452, { map: woodTx, bumpMap: woodTx, bumpScale: 0.018, roughness: 0.52, metalness: 0.04 }),
+    woodD: mt(0x7c5836, { map: woodTx, bumpMap: woodTx, bumpScale: 0.02, roughness: 0.56, metalness: 0.04 }),
     glass: new THREE.MeshPhysicalMaterial({
       color: 0x5c8aa6,
       roughness: 0.05,
@@ -581,8 +493,8 @@ function createMats() {
     warmRoom: mt(0xf5e2c4, { emissive: 0xffd7a3, emissiveIntensity: 0.28, roughness: 0.95 }),
     rail: mt(0x9bc0d0, { roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.38, envMapIntensity: 1.3 }),
     frame: mt(0x222c38, { roughness: 0.4, metalness: 0.48 }),
-    stone: mt(0xb3ada3, { map: travTx, bumpMap: travTx, bumpScale: 0.025, roughnessMap: roughStone, roughness: 0.88 }),
-    stone2: mt(0xd4cbbd, { map: travTx, bumpMap: travTx, bumpScale: 0.022, roughnessMap: roughStone, roughness: 0.86 }),
+    stone: mt(0xb3ada3, { map: travTx, bumpMap: travTx, bumpScale: 0.025, roughness: 0.84 }),
+    stone2: mt(0xd4cbbd, { map: travTx, bumpMap: travTx, bumpScale: 0.022, roughness: 0.82 }),
     darkrail: mt(0x28323e, { roughness: 0.45, metalness: 0.5 }),
     sand: mt(0xffffff, { map: sandTx, bumpMap: sandTx, bumpScale: 0.02, roughness: 0.95 }),
     sand2: mt(0xd4c39b, { map: sandTx, roughness: 0.78 }),
@@ -614,10 +526,10 @@ function createMats() {
     pot: mt(0xb87e52, { roughness: 0.8 }),
     dark: mt(0x2a3441, { roughness: 0.55 }),
     white: mt(0xf7f4ed, { roughness: 0.65 }),
-    deck: mt(0xc7a378, { map: woodTx, bumpMap: woodTx, bumpScale: 0.02, roughnessMap: roughWood, roughness: 0.7 }),
+    deck: mt(0xc7a378, { map: woodTx, bumpMap: woodTx, bumpScale: 0.02, roughness: 0.62 }),
     chrome: mt(0xdde3ea, { roughness: 0.14, metalness: 0.94, envMapIntensity: 1.5 }),
     brass: mt(0xc9a662, { roughness: 0.24, metalness: 0.86, envMapIntensity: 1.4 }),
-    pave: mt(0xe8dfd0, { map: travTx, bumpMap: travTx, bumpScale: 0.02, roughnessMap: roughStone, roughness: 0.86 }),
+    pave: mt(0xe8dfd0, { map: travTx, bumpMap: travTx, bumpScale: 0.02, roughness: 0.82 }),
     asphalt: mt(0x2d333c, { roughness: 0.92 }),
     court: mt(0x1f6e8c, { roughness: 0.82 }),
     lampGlow: mt(0xfff2d2, { emissive: 0xffc978, emissiveIntensity: 0.35, roughness: 0.4 }),
@@ -1163,68 +1075,6 @@ function buildYacht(parent, M, x, z, rotY = 0, scale = 1) {
   return g;
 }
 
-function addCompoundScatter(root, M) {
-  // Organic InstancedMesh scatter: grass tufts, garden wildflowers & shoreline pebbles
-  const dummy = new THREE.Object3D();
-
-  // 1. Scattered grass tufts across lawns
-  const tuftGeo = new THREE.ConeGeometry(0.24, 0.52, 5);
-  const tuftMat = mt(0x3a9d35, { roughness: 0.82 });
-  const tuftCount = 260;
-  const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
-  let seed = 42;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  for (let i = 0; i < tuftCount; i++) {
-    const x = (rand() - 0.5) * 210;
-    const z = -54 + rand() * 106;
-    const s = 0.7 + rand() * 1.1;
-    dummy.position.set(x, 0.22 * s, z);
-    dummy.rotation.set((rand() - 0.5) * 0.25, rand() * Math.PI * 2, (rand() - 0.5) * 0.25);
-    dummy.scale.set(s, s * (0.8 + rand() * 0.6), s);
-    dummy.updateMatrix();
-    tufts.setMatrixAt(i, dummy.matrix);
-  }
-  tufts.instanceMatrix.needsUpdate = true;
-  root.add(tufts);
-
-  // 2. Scattered wildflowers around gardens & villa lawns
-  const flGeo = new THREE.DodecahedronGeometry(0.18, 0);
-  const flCount = 130;
-  const flowers = new THREE.InstancedMesh(flGeo, M.flower, flCount);
-  for (let i = 0; i < flCount; i++) {
-    const x = (rand() - 0.5) * 190;
-    const z = -22 + rand() * 72;
-    const s = 0.65 + rand() * 0.9;
-    dummy.position.set(x, 0.16 * s, z);
-    dummy.rotation.set(rand(), rand(), rand());
-    dummy.scale.setScalar(s);
-    dummy.updateMatrix();
-    flowers.setMatrixAt(i, dummy.matrix);
-  }
-  flowers.instanceMatrix.needsUpdate = true;
-  root.add(flowers);
-
-  // 3. Scattered coastal pebbles along the sandy beach
-  const pebGeo = new THREE.DodecahedronGeometry(0.24, 0);
-  const pebCount = 120;
-  const pebbles = new THREE.InstancedMesh(pebGeo, M.stone2, pebCount);
-  for (let i = 0; i < pebCount; i++) {
-    const x = (rand() - 0.5) * 200;
-    const z = 57 + rand() * 16;
-    const s = 0.5 + rand() * 1.1;
-    dummy.position.set(x, 0.05, z);
-    dummy.rotation.set(rand(), rand(), rand());
-    dummy.scale.set(s * 1.3, s * 0.45, s);
-    dummy.updateMatrix();
-    pebbles.setMatrixAt(i, dummy.matrix);
-  }
-  pebbles.instanceMatrix.needsUpdate = true;
-  root.add(pebbles);
-}
-
 function buildBeachPier(root, M) {
   // Wooden beach pier extending from golden shore into the turquoise sea
   const pier = new THREE.Group();
@@ -1255,7 +1105,6 @@ function environment(root, M, kind, nightLights, bobbing) {
   buildRoadAndGate(root, M, kind, nightLights);
   buildServicesZone(root, M, nightLights);
   buildBeachPier(root, M);
-  addCompoundScatter(root, M);
 
   // Luxury white yachts anchored offshore in the Mediterranean sea
   const y1 = buildYacht(root, M, -46, 118, 0.35, 1.05);
@@ -1629,56 +1478,9 @@ export class Viewer {
     this.controls.autoRotate = false;
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(el);
-
-    // Post-processing pipeline: Bloom + Depth of Field (desktop) + Color Grade + OutputPass
-    const w0 = el.clientWidth || 300;
-    const h0 = el.clientHeight || 300;
-    this.composer = new EffectComposer(r);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w0, h0), 0.24, 0.45, 0.94);
-    this.composer.addPass(this.bloomPass);
-    this.dofEnabled = opt.dof !== false && w0 >= 640;
-    this.bokehPass = new BokehPass(this.scene, this.camera, {
-      focus: opt.dofFocus || 28,
-      aperture: opt.dofAperture || 0.000014,
-      maxblur: 0.0035,
-    });
-    this.bokehPass.enabled = this.dofEnabled;
-    this.composer.addPass(this.bokehPass);
-    this.gradePass = new ShaderPass(ColorGradeShader);
-    this.composer.addPass(this.gradePass);
-    this.composer.addPass(new OutputPass());
-
     this.resize();
     this.loop = this.loop.bind(this);
     this.raf = requestAnimationFrame(this.loop);
-  }
-
-  setGrade(mode = 'day') {
-    if (!this.gradePass || !this.bloomPass) return;
-    const u = this.gradePass.uniforms;
-    if (mode === 'night') {
-      u.uWarmth.value = -0.02;
-      u.uSaturation.value = 1.06;
-      u.uContrast.value = 1.04;
-      u.uVignette.value = 0.14;
-      this.bloomPass.strength = 0.22;
-      this.bloomPass.threshold = 1.15;
-    } else if (mode === 'sunset') {
-      u.uWarmth.value = 0.06;
-      u.uSaturation.value = 1.05;
-      u.uContrast.value = 1.03;
-      u.uVignette.value = 0.1;
-      this.bloomPass.strength = 0.14;
-      this.bloomPass.threshold = 1.2;
-    } else {
-      u.uWarmth.value = 0.02;
-      u.uSaturation.value = 1.03;
-      u.uContrast.value = 1.02;
-      u.uVignette.value = 0.06;
-      this.bloomPass.strength = 0.1;
-      this.bloomPass.threshold = 1.25;
-    }
   }
 
   resize() {
@@ -1687,12 +1489,6 @@ export class Viewer {
     this.r.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    if (this.composer) {
-      this.composer.setSize(w, h);
-    }
-    if (this.bokehPass) {
-      this.bokehPass.enabled = this.dofEnabled && w >= 640;
-    }
   }
 
   fly(pos, target, dur = 900) {
@@ -1722,17 +1518,7 @@ export class Viewer {
     }
     if (this.controls.enabled) this.controls.update();
     this.hooks.forEach((h) => h());
-    if (this.bokehPass?.enabled) {
-      const dist = this.controls.enabled
-        ? this.camera.position.distanceTo(this.controls.target)
-        : 5.5;
-      this.bokehPass.uniforms.focus.value = clamp(dist, 2, 180);
-    }
-    if (this.composer) {
-      this.composer.render();
-    } else {
-      this.r.render(this.scene, this.camera);
-    }
+    this.r.render(this.scene, this.camera);
   }
 
   dispose() {
@@ -1741,10 +1527,6 @@ export class Viewer {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     this.controls.dispose();
-    if (this.composer) {
-      this.composer.dispose();
-      this.composer = null;
-    }
     if (this._envRT) {
       this._envRT.dispose();
       this._envRT = null;
@@ -1801,7 +1583,7 @@ export class BuildingViewer extends Viewer {
 
     const sc = this.scene;
     this.skyRig = createSkyRig(sc, { radius: 290, sunSize: 13, moonSize: 9 });
-    sc.fog = new THREE.FogExp2(0xefe9d9, 0.00145);
+    sc.fog = new THREE.Fog(0xefe9d9, 160, 560);
     this.hemiLight = new THREE.HemisphereLight(0xfff5e6, 0xa89a78, 1.15);
     sc.add(this.hemiLight);
 
@@ -2003,8 +1785,6 @@ export class BuildingViewer extends Viewer {
     if (mode === 'night') {
       sc.background = rig.skies.night;
       sc.fog.color.setHex(0x0f1e36);
-      if ('density' in sc.fog) sc.fog.density = 0.0019;
-      this.setGrade('night');
       this.hemiLight.color.setHex(0x4b6ea8);
       this.hemiLight.groundColor.setHex(0x141b28);
       this.hemiLight.intensity = 0.45;
@@ -2038,8 +1818,6 @@ export class BuildingViewer extends Viewer {
     } else if (mode === 'sunset') {
       sc.background = rig.skies.sunset;
       sc.fog.color.setHex(0xd99e77);
-      if ('density' in sc.fog) sc.fog.density = 0.0017;
-      this.setGrade('sunset');
       this.hemiLight.color.setHex(0xffcca0);
       this.hemiLight.groundColor.setHex(0x635052);
       this.hemiLight.intensity = 0.85;
@@ -2074,8 +1852,6 @@ export class BuildingViewer extends Viewer {
     } else {
       sc.background = rig.skies.day;
       sc.fog.color.setHex(0xefe9d9);
-      if ('density' in sc.fog) sc.fog.density = 0.00135;
-      this.setGrade('day');
       this.hemiLight.color.setHex(0xfff5e6);
       this.hemiLight.groundColor.setHex(0xa89a78);
       this.hemiLight.intensity = 1.15;
@@ -2253,7 +2029,7 @@ function floorTex(hex, wood, w, h) {
 
 export class InteriorViewer extends Viewer {
   constructor(el, { layout = LAYOUT, sel, onRoom, getRoomLabel, showMarkers = true } = {}) {
-    super(el, { fov: 62, shadows: true, exposure: 0.96, envIntensity: 0.5, maxDpr: 1.5 });
+    super(el, { fov: 62, shadows: true, exposure: 1.06, envIntensity: 0.62, maxDpr: 1.5 });
     this.L = layout;
     this.M = createMats();
     this.onRoom = onRoom;
@@ -2302,7 +2078,6 @@ export class InteriorViewer extends Viewer {
     this.root.add(this.walls, this.ceils, this.trimGrp, this.extGrp);
 
     this.roomLights = [];
-    this.areaLights = [];
     this.skyRig = createSkyRig(this.extGrp, { radius: 145, sunSize: 8.5, moonSize: 5.5 });
 
     this.build();
@@ -2617,32 +2392,15 @@ export class InteriorViewer extends Viewer {
     const spotDisc = mt(0xfff7e6, { emissive: 0xffe2b0, emissiveIntensity: 1.5 });
     Object.values(spots).forEach((arr) =>
       arr.forEach(([x, z, intensity]) => {
-        const p = new THREE.PointLight(0xffe6c4, intensity * 0.75, 9, 1.7);
+        const p = new THREE.PointLight(0xffe6c4, intensity, 10, 1.5);
         p.position.set(x, 2.55, z);
         this.root.add(p);
-        this.roomLights.push({ light: p, base: intensity * 0.75 });
+        this.roomLights.push({ light: p, base: intensity });
         // Recessed ceiling spotlight fixture
         cyl(this.ceils, 0.09, 0.09, 0.02, 12, spotBezel, x, this.L.H - 0.015, z, false);
         cyl(this.ceils, 0.062, 0.062, 0.022, 12, spotDisc, x, this.L.H - 0.02, z, false);
       })
     );
-
-    // Soft architectural RectAreaLights (window daylight portals + ceiling softboxes)
-    const addArea = (col, intensity, w, h, x, y, z, lx, ly, lz, kind = 'win') => {
-      const al = new THREE.RectAreaLight(col, intensity, w, h);
-      al.position.set(x, y, z);
-      al.lookAt(lx, ly, lz);
-      this.root.add(al);
-      this.areaLights.push({ light: al, base: intensity, kind });
-    };
-    // Living room west windows & terrace sliding glass daylight portals
-    addArea(0xfff2dc, 1.1, 2.8, 1.3, 0.16, 1.55, 5.7, 3.2, 1.1, 5.7, 'win');
-    addArea(0xfff2dc, 0.9, 2.4, 1.3, 0.16, 1.55, 9.5, 3.2, 1.1, 9.5, 'win');
-    addArea(0xfff2dc, 1.0, 2.2, 2.1, 2.2, 1.2, 3.35, 2.2, 1.0, 7.5, 'win');
-    // Warm ceiling softbox area lights in living, master bedroom & kitchen
-    addArea(0xffe5bd, 0.55, 2.2, 1.6, 2.15, 2.78, 5.6, 2.15, 0, 5.6, 'ceil');
-    addArea(0xffe5bd, 0.5, 1.8, 1.4, 7.6, 2.78, 1.6, 7.6, 0, 1.6, 'ceil');
-    addArea(0xffe8c7, 0.5, 1.4, 1.8, 2.95, 2.78, 14.0, 2.95, 0, 14.0, 'ceil');
   }
 
   furnish() {
@@ -2650,8 +2408,6 @@ export class InteriorViewer extends Viewer {
     const g = (this.furn = new THREE.Group());
     this.root.add(g);
     const F = (m, x, z, w, d, y0, h, par) => bx(par || g, w, h, d, m, x, y0 + h / 2, z);
-    const RB = (m, x, z, w, d, y0, h, rad = 0.045, par) =>
-      rbox(par || g, w, h, d, m, x, y0 + h / 2, z, rad);
     const fab = mt(0xd8cfc0, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.014, roughness: 0.92 });
     const fab2 = mt(0x7c8e9c, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.014, roughness: 0.9 });
     const fabAccent = mt(0xb77d56, { map: M.fabricTx, bumpMap: M.fabricTx, bumpScale: 0.014, roughness: 0.88 });
@@ -2744,17 +2500,17 @@ export class InteriorViewer extends Viewer {
         [-w / 2, l - 0.15],
         [w / 2, l - 0.15],
       ].forEach(([lx, lz]) => cyl(g, 0.03, 0.02, 0.08, 6, woodD, cx + lx, 0.04, z0 + lz, false));
-      RB(linen, cx, z0 + l / 2 + 0.03, w, l - 0.1, 0.28, 0.24, 0.06);
-      // Upholstered tufted headboard (beveled)
-      RB(fab, cx, z0 + 0.08, w + 0.26, 0.12, 0.18, 1.08, 0.04);
+      F(linen, cx, z0 + l / 2 + 0.03, w, l - 0.1, 0.28, 0.24);
+      // Upholstered tufted headboard
+      F(fab, cx, z0 + 0.08, w + 0.26, 0.12, 0.18, 1.08);
       for (let i = -1; i <= 1; i++) {
-        RB(fab, cx + i * (w * 0.3), z0 + 0.14, w * 0.28, 0.04, 0.58, 0.6, 0.02);
+        F(fab, cx + i * (w * 0.3), z0 + 0.14, w * 0.28, 0.04, 0.58, 0.6);
       }
-      // Layered beveled pillows
-      RB(white, cx - w / 4, z0 + 0.38, 0.56, 0.34, 0.52, 0.13, 0.05);
-      RB(white, cx + w / 4, z0 + 0.38, 0.56, 0.34, 0.52, 0.13, 0.05);
-      RB(throwM, cx - w / 4, z0 + 0.54, 0.38, 0.12, 0.54, 0.22, 0.04);
-      RB(throwM, cx + w / 4, z0 + 0.54, 0.38, 0.12, 0.54, 0.22, 0.04);
+      // Layered pillows
+      F(white, cx - w / 4, z0 + 0.38, 0.56, 0.34, 0.52, 0.13);
+      F(white, cx + w / 4, z0 + 0.38, 0.56, 0.34, 0.52, 0.13);
+      F(throwM, cx - w / 4, z0 + 0.54, 0.38, 0.12, 0.54, 0.22);
+      F(throwM, cx + w / 4, z0 + 0.54, 0.38, 0.12, 0.54, 0.22);
       // Folded duvet throw
       F(throwM, cx, z0 + l * 0.72, w + 0.04, 0.58, 0.52, 0.05);
       // Nightstands + glowing lamps
@@ -2765,18 +2521,18 @@ export class InteriorViewer extends Viewer {
       });
     };
 
-    // LIVING ROOM (beveled luxury sofa & cushions)
+    // LIVING ROOM
     F(rug, 2.1, 5.2, 3.0, 2.6, 0, 0.02);
     contactShadow(0.62, 5.2, 1.1, 2.45);
     F(woodD, 0.6, 5.2, 0.92, 2.28, 0.06, 0.06);
-    RB(fab, 0.62, 5.2, 0.92, 2.26, 0.12, 0.24, 0.05);
-    RB(fab, 0.26, 5.2, 0.24, 2.26, 0.12, 0.72, 0.05);
-    RB(fab, 0.62, 4.12, 0.94, 0.16, 0.12, 0.5, 0.04);
-    RB(fab, 0.62, 6.28, 0.94, 0.16, 0.12, 0.5, 0.04);
-    [-0.68, 0, 0.68].forEach((o) => RB(fab, 0.66, 5.2 + o, 0.74, 0.66, 0.36, 0.11, 0.045));
-    RB(gold, 0.48, 4.55, 0.14, 0.4, 0.48, 0.38, 0.04);
-    RB(navy, 0.48, 5.2, 0.14, 0.4, 0.48, 0.38, 0.04);
-    RB(fabAccent, 0.48, 5.85, 0.14, 0.4, 0.48, 0.38, 0.04);
+    F(fab, 0.62, 5.2, 0.92, 2.26, 0.12, 0.24);
+    F(fab, 0.26, 5.2, 0.24, 2.26, 0.12, 0.72);
+    F(fab, 0.62, 4.12, 0.94, 0.16, 0.12, 0.5);
+    F(fab, 0.62, 6.28, 0.94, 0.16, 0.12, 0.5);
+    [-0.68, 0, 0.68].forEach((o) => F(fab, 0.66, 5.2 + o, 0.74, 0.66, 0.36, 0.11));
+    F(gold, 0.48, 4.55, 0.14, 0.4, 0.48, 0.38);
+    F(navy, 0.48, 5.2, 0.14, 0.4, 0.48, 0.38);
+    F(fabAccent, 0.48, 5.85, 0.14, 0.4, 0.48, 0.38);
 
     // Round marble & brass coffee table with tray & vase
     contactShadow(1.88, 5.2, 1.0, 1.0);
@@ -3041,9 +2797,8 @@ export class InteriorViewer extends Viewer {
     rm.floorMat.map = tx;
     rm.floorMat.bumpMap = tx;
     rm.floorMat.bumpScale = wood ? 0.018 : 0.008;
-    rm.floorMat.roughnessMap = tx;
-    rm.floorMat.roughness = wood ? 0.62 : 0.38;
-    rm.floorMat.envMapIntensity = wood ? 0.65 : 0.9;
+    rm.floorMat.roughness = wood ? 0.48 : 0.22;
+    rm.floorMat.envMapIntensity = wood ? 0.75 : 1.15;
     rm.floorMat.color.set(0xffffff);
     rm.floorMat.needsUpdate = true;
   }
@@ -3332,20 +3087,6 @@ export class InteriorViewer extends Viewer {
       this.roomLights.forEach(({ light, base }) => {
         light.intensity = base * 1.7;
       });
-      (this.areaLights || []).forEach(({ light, base, kind }) => {
-        if (kind === 'win') {
-          light.color.setHex(0x6d98d6);
-          light.intensity = base * 0.22;
-        } else {
-          light.color.setHex(0xffd79e);
-          light.intensity = base * 1.65;
-        }
-      });
-      if (this.volBeamMat) {
-        this.volBeamMat.color.setHex(0x88b4ff);
-        this.volBeamMat.opacity = 0.04;
-      }
-      this.setGrade('night');
       if ('environmentIntensity' in sc) sc.environmentIntensity = 0.22;
     } else if (mode === 'sunset') {
       sc.background = rig.skies.sunset;
@@ -3370,20 +3111,6 @@ export class InteriorViewer extends Viewer {
       this.roomLights.forEach(({ light, base }) => {
         light.intensity = base * 1.25;
       });
-      (this.areaLights || []).forEach(({ light, base, kind }) => {
-        if (kind === 'win') {
-          light.color.setHex(0xffb56e);
-          light.intensity = base * 1.15;
-        } else {
-          light.color.setHex(0xffe0b2);
-          light.intensity = base * 1.25;
-        }
-      });
-      if (this.volBeamMat) {
-        this.volBeamMat.color.setHex(0xffb86c);
-        this.volBeamMat.opacity = 0.18;
-      }
-      this.setGrade('sunset');
       if ('environmentIntensity' in sc) sc.environmentIntensity = 0.4;
     } else {
       sc.background = rig.skies.day;
@@ -3408,20 +3135,6 @@ export class InteriorViewer extends Viewer {
       this.roomLights.forEach(({ light, base }) => {
         light.intensity = base;
       });
-      (this.areaLights || []).forEach(({ light, base, kind }) => {
-        if (kind === 'win') {
-          light.color.setHex(0xfff3de);
-          light.intensity = base;
-        } else {
-          light.color.setHex(0xffe6c2);
-          light.intensity = base * 0.85;
-        }
-      });
-      if (this.volBeamMat) {
-        this.volBeamMat.color.setHex(0xfff2cf);
-        this.volBeamMat.opacity = 0.1;
-      }
-      this.setGrade('day');
       if ('environmentIntensity' in sc) sc.environmentIntensity = 0.55;
     }
   }
