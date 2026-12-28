@@ -1658,26 +1658,26 @@ export class Viewer {
     if (!this.gradePass || !this.bloomPass) return;
     const u = this.gradePass.uniforms;
     if (mode === 'night') {
-      u.uWarmth.value = -0.05;
-      u.uSaturation.value = 1.14;
-      u.uContrast.value = 1.09;
-      u.uVignette.value = 0.24;
-      this.bloomPass.strength = 0.38;
-      this.bloomPass.threshold = 0.86;
-    } else if (mode === 'sunset') {
-      u.uWarmth.value = 0.14;
-      u.uSaturation.value = 1.15;
-      u.uContrast.value = 1.07;
-      u.uVignette.value = 0.18;
-      this.bloomPass.strength = 0.32;
-      this.bloomPass.threshold = 0.9;
-    } else {
-      u.uWarmth.value = 0.04;
-      u.uSaturation.value = 1.08;
+      u.uWarmth.value = -0.03;
+      u.uSaturation.value = 1.06;
       u.uContrast.value = 1.04;
+      u.uVignette.value = 0.16;
+      this.bloomPass.strength = 0.26;
+      this.bloomPass.threshold = 0.9;
+    } else if (mode === 'sunset') {
+      u.uWarmth.value = 0.08;
+      u.uSaturation.value = 1.06;
+      u.uContrast.value = 1.03;
       u.uVignette.value = 0.12;
-      this.bloomPass.strength = 0.2;
-      this.bloomPass.threshold = 0.96;
+      this.bloomPass.strength = 0.18;
+      this.bloomPass.threshold = 0.94;
+    } else {
+      u.uWarmth.value = 0.02;
+      u.uSaturation.value = 1.03;
+      u.uContrast.value = 1.02;
+      u.uVignette.value = 0.08;
+      this.bloomPass.strength = 0.1;
+      this.bloomPass.threshold = 0.98;
     }
   }
 
@@ -2253,7 +2253,7 @@ function floorTex(hex, wood, w, h) {
 
 export class InteriorViewer extends Viewer {
   constructor(el, { layout = LAYOUT, sel, onRoom, getRoomLabel, showMarkers = true } = {}) {
-    super(el, { fov: 62, shadows: true, exposure: 1.06, envIntensity: 0.62, maxDpr: 1.5 });
+    super(el, { fov: 62, shadows: true, exposure: 0.96, envIntensity: 0.5, maxDpr: 1.5 });
     this.L = layout;
     this.M = createMats();
     this.onRoom = onRoom;
@@ -2648,10 +2648,10 @@ export class InteriorViewer extends Viewer {
     const spotDisc = mt(0xfff7e6, { emissive: 0xffe2b0, emissiveIntensity: 1.5 });
     Object.values(spots).forEach((arr) =>
       arr.forEach(([x, z, intensity]) => {
-        const p = new THREE.PointLight(0xffe6c4, intensity, 10, 1.5);
+        const p = new THREE.PointLight(0xffe6c4, intensity * 0.75, 9, 1.7);
         p.position.set(x, 2.55, z);
         this.root.add(p);
-        this.roomLights.push({ light: p, base: intensity });
+        this.roomLights.push({ light: p, base: intensity * 0.75 });
         // Recessed ceiling spotlight fixture
         cyl(this.ceils, 0.09, 0.09, 0.02, 12, spotBezel, x, this.L.H - 0.015, z, false);
         cyl(this.ceils, 0.062, 0.062, 0.022, 12, spotDisc, x, this.L.H - 0.02, z, false);
@@ -2667,13 +2667,13 @@ export class InteriorViewer extends Viewer {
       this.areaLights.push({ light: al, base: intensity, kind });
     };
     // Living room west windows & terrace sliding glass daylight portals
-    addArea(0xfff2dc, 2.4, 2.8, 1.3, 0.16, 1.55, 5.7, 3.2, 1.1, 5.7, 'win');
-    addArea(0xfff2dc, 2.0, 2.4, 1.3, 0.16, 1.55, 9.5, 3.2, 1.1, 9.5, 'win');
-    addArea(0xfff2dc, 2.2, 2.2, 2.1, 2.2, 1.2, 3.35, 2.2, 1.0, 7.5, 'win');
+    addArea(0xfff2dc, 1.1, 2.8, 1.3, 0.16, 1.55, 5.7, 3.2, 1.1, 5.7, 'win');
+    addArea(0xfff2dc, 0.9, 2.4, 1.3, 0.16, 1.55, 9.5, 3.2, 1.1, 9.5, 'win');
+    addArea(0xfff2dc, 1.0, 2.2, 2.1, 2.2, 1.2, 3.35, 2.2, 1.0, 7.5, 'win');
     // Warm ceiling softbox area lights in living, master bedroom & kitchen
-    addArea(0xffe5bd, 1.35, 2.2, 1.6, 2.15, 2.78, 5.6, 2.15, 0, 5.6, 'ceil');
-    addArea(0xffe5bd, 1.2, 1.8, 1.4, 7.6, 2.78, 1.6, 7.6, 0, 1.6, 'ceil');
-    addArea(0xffe8c7, 1.2, 1.4, 1.8, 2.95, 2.78, 14.0, 2.95, 0, 14.0, 'ceil');
+    addArea(0xffe5bd, 0.55, 2.2, 1.6, 2.15, 2.78, 5.6, 2.15, 0, 5.6, 'ceil');
+    addArea(0xffe5bd, 0.5, 1.8, 1.4, 7.6, 2.78, 1.6, 7.6, 0, 1.6, 'ceil');
+    addArea(0xffe8c7, 0.5, 1.4, 1.8, 2.95, 2.78, 14.0, 2.95, 0, 14.0, 'ceil');
   }
 
   furnish() {
@@ -3374,7 +3374,7 @@ export class InteriorViewer extends Viewer {
       });
       if (this.volBeamMat) {
         this.volBeamMat.color.setHex(0x88b4ff);
-        this.volBeamMat.opacity = 0.14;
+        this.volBeamMat.opacity = 0.04;
       }
       this.setGrade('night');
       if ('environmentIntensity' in sc) sc.environmentIntensity = 0.22;
@@ -3412,7 +3412,7 @@ export class InteriorViewer extends Viewer {
       });
       if (this.volBeamMat) {
         this.volBeamMat.color.setHex(0xffb86c);
-        this.volBeamMat.opacity = 0.44;
+        this.volBeamMat.opacity = 0.18;
       }
       this.setGrade('sunset');
       if ('environmentIntensity' in sc) sc.environmentIntensity = 0.4;
@@ -3450,7 +3450,7 @@ export class InteriorViewer extends Viewer {
       });
       if (this.volBeamMat) {
         this.volBeamMat.color.setHex(0xfff2cf);
-        this.volBeamMat.opacity = 0.28;
+        this.volBeamMat.opacity = 0.1;
       }
       this.setGrade('day');
       if ('environmentIntensity' in sc) sc.environmentIntensity = 0.55;
