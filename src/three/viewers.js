@@ -1658,26 +1658,26 @@ export class Viewer {
     if (!this.gradePass || !this.bloomPass) return;
     const u = this.gradePass.uniforms;
     if (mode === 'night') {
-      u.uWarmth.value = -0.03;
+      u.uWarmth.value = -0.02;
       u.uSaturation.value = 1.06;
       u.uContrast.value = 1.04;
-      u.uVignette.value = 0.16;
-      this.bloomPass.strength = 0.26;
-      this.bloomPass.threshold = 0.9;
+      u.uVignette.value = 0.14;
+      this.bloomPass.strength = 0.22;
+      this.bloomPass.threshold = 1.15;
     } else if (mode === 'sunset') {
-      u.uWarmth.value = 0.08;
-      u.uSaturation.value = 1.06;
+      u.uWarmth.value = 0.06;
+      u.uSaturation.value = 1.05;
       u.uContrast.value = 1.03;
-      u.uVignette.value = 0.12;
-      this.bloomPass.strength = 0.18;
-      this.bloomPass.threshold = 0.94;
+      u.uVignette.value = 0.1;
+      this.bloomPass.strength = 0.14;
+      this.bloomPass.threshold = 1.2;
     } else {
       u.uWarmth.value = 0.02;
       u.uSaturation.value = 1.03;
       u.uContrast.value = 1.02;
-      u.uVignette.value = 0.08;
+      u.uVignette.value = 0.06;
       this.bloomPass.strength = 0.1;
-      this.bloomPass.threshold = 0.98;
+      this.bloomPass.threshold = 1.25;
     }
   }
 
@@ -2303,12 +2303,10 @@ export class InteriorViewer extends Viewer {
 
     this.roomLights = [];
     this.areaLights = [];
-    this.volBeams = [];
     this.skyRig = createSkyRig(this.extGrp, { radius: 145, sunSize: 8.5, moonSize: 5.5 });
 
     this.build();
     this.buildExterior();
-    this.buildVolumetrics();
     this.setTimeOfDay('day');
     this.applySel(sel || defaultSel());
     if (this.showMarkers) this.makeMarkers();
@@ -2599,35 +2597,6 @@ export class InteriorViewer extends Viewer {
       bx(g, 0.04, 1.0, len, M.rail, off, 0.5, mid, false);
       bx(g, 0.08, 0.05, len, M.wood, off, 1.02, mid, false);
     }
-  }
-
-  buildVolumetrics() {
-    // Soft volumetric light shafts slanting through the living room west windows & terrace door
-    const beamTx = new THREE.CanvasTexture(
-      getGlowCanvas('rgba(255,244,214,0.34)', 'rgba(255,228,175,0.12)', 'rgba(255,215,150,0)')
-    );
-    beamTx.colorSpace = THREE.SRGBColorSpace;
-    const beamMat = new THREE.MeshBasicMaterial({
-      map: beamTx,
-      color: 0xfff0cc,
-      transparent: true,
-      opacity: 0.34,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.volBeamMat = beamMat;
-    [
-      [1.25, 1.4, 5.7, 2.8, 2.6, -0.45, 0],
-      [1.25, 1.4, 9.5, 2.4, 2.4, -0.45, 0],
-      [2.2, 1.45, 4.35, 2.5, 2.5, 0, 0.42],
-    ].forEach(([x, y, z, w, h, rz, rx]) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), beamMat);
-      m.position.set(x, y, z);
-      m.rotation.set(rx, Math.PI / 2 * (rx ? 0 : 1), rz);
-      this.trimGrp.add(m);
-      this.volBeams.push(m);
-    });
   }
 
   lights() {
@@ -3073,8 +3042,8 @@ export class InteriorViewer extends Viewer {
     rm.floorMat.bumpMap = tx;
     rm.floorMat.bumpScale = wood ? 0.018 : 0.008;
     rm.floorMat.roughnessMap = tx;
-    rm.floorMat.roughness = wood ? 0.56 : 0.26;
-    rm.floorMat.envMapIntensity = wood ? 0.75 : 1.15;
+    rm.floorMat.roughness = wood ? 0.62 : 0.38;
+    rm.floorMat.envMapIntensity = wood ? 0.65 : 0.9;
     rm.floorMat.color.set(0xffffff);
     rm.floorMat.needsUpdate = true;
   }
